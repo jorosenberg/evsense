@@ -1,0 +1,7 @@
+# Cloudflare Pages config — EVsense (evsense.jonahrosenberg.work)
+# Build (in Pages CI):  npm ci && npm run build   (root dir: frontend)
+# Output:               dist   Functions: ./functions (→ /api/ocm)
+# Secret to set in Pages project: OCM_API_KEY
+name = "evsense"
+compatibility_date = "2026-07-01"
+pages_build_output_dir = "dist"

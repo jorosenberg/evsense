@@ -39,10 +39,13 @@ function apiKey() {
 }
 
 /**
- * Returns true if Open Charge Map is configured (API key present).
+ * Returns true if Open Charge Map is configured.
+ * In production the same-origin /api/ocm edge proxy holds the key
+ * server-side (Cloudflare Pages Function), so OCM is always available.
+ * In dev, a local VITE_OCM_API_KEY enables direct calls.
  */
 export function ocmConfigured() {
-  return Boolean(apiKey())
+  return import.meta.env.PROD || Boolean(apiKey())
 }
 
 /**
@@ -90,24 +93,35 @@ export function detectBrowserLocation(timeoutMs = 8000) {
  */
 export async function fetchDcfcStationsNear({ lat, lng, distanceMi = 25, maxResults = 50 }) {
   const key = apiKey()
-  if (!key || lat == null || lng == null) return []
+  if (lat == null || lng == null) return []
+  if (!key && !import.meta.env.PROD) return []
 
-  const params = new URLSearchParams({
-    output: 'json',
-    countrycode: 'US',
-    latitude: String(lat),
-    longitude: String(lng),
-    distance: String(distanceMi),
-    distanceunit: 'miles',
-    maxresults: String(maxResults),
-    levelid: '3',                 // 3 = DC Fast
-    verbose: 'false',
-    compact: 'true',
-    key,
-  })
+  // No local key -> same-origin proxy (key stays server-side in production).
+  const useProxy = !key
+  const params = useProxy
+    ? new URLSearchParams({
+        countrycode: 'US',
+        lat: String(lat),
+        lng: String(lng),
+        distance: String(distanceMi),
+        maxresults: String(maxResults),
+      })
+    : new URLSearchParams({
+        output: 'json',
+        countrycode: 'US',
+        latitude: String(lat),
+        longitude: String(lng),
+        distance: String(distanceMi),
+        distanceunit: 'miles',
+        maxresults: String(maxResults),
+        levelid: '3',                 // 3 = DC Fast
+        verbose: 'false',
+        compact: 'true',
+        key,
+      })
 
   try {
-    const r = await fetch(`${OCM_API}?${params.toString()}`)
+    const r = await fetch(`${useProxy ? '/api/ocm' : OCM_API}?${params.toString()}`)
     if (!r.ok) return []
     const data = await r.json()
     return data.map(normalizePoi).filter(Boolean)
@@ -149,7 +163,7 @@ function parseCostString(s) {
 }
 
 /**
- * Aggregate a list of stations into a single representative DCFC ¢/kWh.
+ * Aggregate a list of stations into a single representative DCFC cents/kWh.
  * Uses the median price across stations that have parseable cost data.
  * Falls back to DEFAULT_DCFC_KWH if no priced stations.
  */

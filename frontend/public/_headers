@@ -1,0 +1,7 @@
+# Mirrors firebase.json hosting headers 1:1
+/data/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/*.css
+  Cache-Control: public, max-age=31536000, immutable

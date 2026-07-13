@@ -47,17 +47,28 @@ export async function fetchNearbyChargers(lat, lng, { maxResults = 8, radiusMile
   const key = cacheKey(lat, lng)
   if (CACHE.has(key)) return CACHE.get(key)
 
-  const url = new URL('https://api.openchargemap.io/v3/poi/')
-  url.searchParams.set('output', 'json')
-  url.searchParams.set('maxresults', String(maxResults))
-  url.searchParams.set('latitude', String(lat))
-  url.searchParams.set('longitude', String(lng))
-  url.searchParams.set('distance', String(radiusMiles))
-  url.searchParams.set('distanceunit', 'Miles')
-  url.searchParams.set('levelid', '3')      // Level 3 = DC Fast Charging only
-  url.searchParams.set('compact', 'true')
-  url.searchParams.set('verbose', 'false')
-  if (OCM_KEY) url.searchParams.set('key', OCM_KEY)
+  // No local key -> same-origin /api/ocm proxy (Cloudflare Pages Function)
+  // keeps the OCM key server-side. A local VITE_OCM_API_KEY calls OCM directly (dev).
+  let url
+  if (OCM_KEY) {
+    url = new URL('https://api.openchargemap.io/v3/poi/')
+    url.searchParams.set('output', 'json')
+    url.searchParams.set('maxresults', String(maxResults))
+    url.searchParams.set('latitude', String(lat))
+    url.searchParams.set('longitude', String(lng))
+    url.searchParams.set('distance', String(radiusMiles))
+    url.searchParams.set('distanceunit', 'Miles')
+    url.searchParams.set('levelid', '3')      // Level 3 = DC Fast Charging only
+    url.searchParams.set('compact', 'true')
+    url.searchParams.set('verbose', 'false')
+    url.searchParams.set('key', OCM_KEY)
+  } else {
+    url = new URL('/api/ocm', window.location.origin)
+    url.searchParams.set('lat', String(lat))
+    url.searchParams.set('lng', String(lng))
+    url.searchParams.set('distance', String(radiusMiles))
+    url.searchParams.set('maxresults', String(maxResults))
+  }
 
   const res = await fetch(url.toString())
   if (!res.ok) throw new Error(`OCM API error ${res.status}`)
@@ -68,7 +79,7 @@ export async function fetchNearbyChargers(lat, lng, { maxResults = 8, radiusMile
 }
 
 /**
- * OCM connection type ID → short label
+ * OCM connection type ID -> short label
  */
 export const OCM_CONNECTOR_LABELS = {
   1:  'J1772',
