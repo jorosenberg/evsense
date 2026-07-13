@@ -1,0 +1,12 @@
+# Cloudflare Worker (static assets) - EVsense (evsense.jonahrosenberg.work)
+# Build (in CI):  npm ci && npm run build   (root directory: frontend)
+# Deploy:         npx wrangler deploy
+# Secret to set in the project: OCM_API_KEY
+name = "evsense"
+main = "worker.js"
+compatibility_date = "2026-07-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
